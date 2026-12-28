@@ -1,6 +1,6 @@
 # Security policy
 
-Do not publish vulnerability details in public issues. If private vulnerability reporting is enabled for this repository, use GitHub Security Advisories: <https://github.com/orbit-projects/orbit-realtime/security/advisories/new>. If that private channel is unavailable, contact the maintainers privately through the hosting platform. No repository setting is implied by this document.
+Do not publish vulnerability details in public issues. If private vulnerability reporting is enabled for this repository, use GitHub Security Advisories: <https://github.com/orbit-projects/orbit-webrtc-go/security/advisories/new>. If that private channel is unavailable, contact the maintainers privately through the hosting platform. No repository setting is implied by this document.
 
 Include the affected package version or commit, affected component, technical impact, a safe reproduction, and any mitigation identified. Redact credentials, personal data, private keys, and production endpoints. Do not attach production data.
 
