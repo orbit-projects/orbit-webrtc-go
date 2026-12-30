@@ -40,6 +40,5 @@ peer service for deployments that choose this variant; no claim is made that it 
 network or media workload. Compare with Python using representative browsers, codecs, ICE topology,
 and throughput before selecting a variant.
 
-The implementation is an alpha review candidate after Go 1.24.0 tests, race detection, vet, and
-build passed locally. Cross-language signaling conformance, browser and network deployment behavior,
-hosted CI, and release provenance remain release gates.
+The package targets Go 1.24 or later. Cross-language signaling conformance, browser and network
+deployment behavior, hosted CI, and release provenance require separate evidence before release.
