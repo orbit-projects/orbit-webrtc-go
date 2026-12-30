@@ -110,6 +110,48 @@ func TestDuplicateSignalingKeysAreRejectedBeforeUpgradeCompletes(t *testing.T) {
 	}
 }
 
+func TestBinaryOfferFrameIsRejected(t *testing.T) {
+	server, err := orbitwebrtc.NewServer(orbitwebrtc.NewConfig())
+	if err != nil {
+		t.Fatal("server configuration failed")
+	}
+	httpServer := httptest.NewServer(server.Handler())
+	defer httpServer.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(httpServer.URL, "http")+"/rtc", nil)
+	if err != nil {
+		t.Fatal("signaling connection failed")
+	}
+	defer conn.Close(websocket.StatusNormalClosure, "test complete")
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte(`{"v":1,"type":"offer","sdp":"v=0"}`)); err != nil {
+		t.Fatal("binary offer send failed")
+	}
+	_, _, err = conn.Read(ctx)
+	var closeErr websocket.CloseError
+	if !errors.As(err, &closeErr) || closeErr.Code != websocket.StatusUnsupportedData {
+		t.Fatalf("binary offer was not rejected as unsupported data: %v", err)
+	}
+}
+
+func TestEmptyOriginHeaderIsNotTreatedAsOriginless(t *testing.T) {
+	config := orbitwebrtc.NewConfig()
+	config.AllowedOrigins = []string{"https://app.example"}
+	server, err := orbitwebrtc.NewServer(config)
+	if err != nil {
+		t.Fatal("server configuration failed")
+	}
+	httpServer := httptest.NewServer(server.Handler())
+	defer httpServer.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	options := &websocket.DialOptions{HTTPHeader: http.Header{"Origin": []string{""}}}
+	_, response, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(httpServer.URL, "http")+"/rtc", options)
+	if err == nil || response == nil || response.StatusCode != http.StatusForbidden {
+		t.Fatal("empty Origin header was treated as an originless client")
+	}
+}
+
 func TestAuthorizationRunsBeforeWebSocketUpgrade(t *testing.T) {
 	config := orbitwebrtc.NewConfig()
 	config.Authorize = func(_ *http.Request) error { return errors.New("denied") }
@@ -354,6 +396,14 @@ func TestLoopbackPeerAndDataChannelRoundTrip(t *testing.T) {
 	case <-echoed:
 	case <-ctx.Done():
 		t.Fatal("data channel echo timed out")
+	}
+	if err = ws.Write(ctx, websocket.MessageBinary, []byte(`{"v":1,"type":"close"}`)); err != nil {
+		t.Fatal("binary close send failed")
+	}
+	_, _, err = ws.Read(ctx)
+	var closeErr websocket.CloseError
+	if !errors.As(err, &closeErr) || closeErr.Code != websocket.StatusUnsupportedData {
+		t.Fatalf("binary close was not rejected as unsupported data: %v", err)
 	}
 	if err = server.Shutdown(ctx); err != nil {
 		t.Fatal("server shutdown failed")

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Require text frames for offer and close signaling and reject an explicitly empty Origin header.
 - Remove dated local test, coverage, lint, and build results from public documentation.
 
 ## 0.1.0-alpha.1
