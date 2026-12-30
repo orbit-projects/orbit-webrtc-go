@@ -254,7 +254,7 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) originAllowed(origin string) bool {
 	if origin == "" {
-		return true
+		return false
 	}
 	for _, allowed := range s.config.AllowedOrigins {
 		if origin == allowed {
@@ -268,9 +268,13 @@ func (s *Server) handle(ctx context.Context, lease *peerLease) {
 	ctx, cancel := context.WithTimeout(ctx, s.config.OfferTimeout)
 	defer cancel()
 	lease.conn.SetReadLimit(MaxSignalBytes)
-	_, raw, err := lease.conn.Read(ctx)
+	messageType, raw, err := lease.conn.Read(ctx)
 	if err != nil || len(raw) > MaxSignalBytes {
 		_ = lease.conn.Close(websocket.StatusPolicyViolation, "invalid offer")
+		return
+	}
+	if messageType != websocket.MessageText {
+		_ = lease.conn.Close(websocket.StatusUnsupportedData, "text offer required")
 		return
 	}
 	fields, err := decodeUniqueObject(raw)
@@ -371,8 +375,12 @@ func (s *Server) handle(ctx context.Context, lease *peerLease) {
 		return
 	}
 	for {
-		_, data, readErr := lease.conn.Read(context.Background())
+		messageType, data, readErr := lease.conn.Read(context.Background())
 		if readErr != nil {
+			return
+		}
+		if messageType != websocket.MessageText {
+			_ = lease.conn.Close(websocket.StatusUnsupportedData, "text signaling required")
 			return
 		}
 		control, decodeErr := decodeUniqueObject(data)
